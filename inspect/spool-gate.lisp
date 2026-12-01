@@ -1,6 +1,7 @@
 ;;;; inspect/spool-gate.lisp — the unit gate: everything below the screen.
 ;;;;
-;;;;   sbcl --control-stack-size 256 --dynamic-space-size 4096 --load inspect/spool-gate.lisp
+;;;;   bin/test                              (asdf:test-system "spool" loads this file)
+;;;;   $LISP --non-interactive --load inspect/spool-gate.lisp
 ;;;;
 ;;;; INSPECT/APP-DRIVE.LISP drives the CLIM client with a synthetic pointer and needs
 ;;;; a real subscription, a real cached episode and about a minute.  This gate needs
@@ -15,7 +16,8 @@
 ;;;; the root.  A parser is only as good as the ugliest document it is asked to read.
 
 (require :asdf)
-(load "~/quicklisp/setup.lisp")
+(let ((ql (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname))))
+  (unless (or (find-package "QL") (not (probe-file ql))) (load ql)))
 (handler-bind ((warning #'muffle-warning))
   (let ((*standard-output* (make-broadcast-stream)))
     (asdf:load-system :spool)))
@@ -25,8 +27,8 @@
   (:local-nicknames (#:xml #:spool.xml) (#:feed #:spool.feed)))
 (in-package #:spool-gate)
 
-(defvar *pass* 0)
-(defvar *fail* 0)
+(defparameter *pass* 0)
+(defparameter *fail* 0)
 (defvar *group* "")
 
 (defun ok (name got &optional (expected t) (test #'equal))
@@ -288,4 +290,6 @@
 
 (format t "~&~%== spool gate: ~d passed, ~d failed ==~%" *pass* *fail*)
 (finish-output)
-(sb-ext:exit :code (if (plusp *fail*) 1 0))
+;; An error, not an exit: bin/test loads this file into its image, and test-op ignores
+;; what PERFORM returns.  Run on its own with --non-interactive, it still exits non-zero.
+(when (plusp *fail*) (error "spool gate: ~d failed" *fail*))

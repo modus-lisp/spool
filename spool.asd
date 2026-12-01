@@ -16,7 +16,16 @@ feed-shaped XML reader; audio is decoded incrementally by reed.  No FFI."
                              (:file "feed")
                              (:file "library")
                              (:file "play")
-                             (:file "radio")))))
+                             (:file "radio"))))
+  :in-order-to ((test-op (test-op "spool/test"))))
+
+(asdf:defsystem :spool/test
+  :description "spool's unit gate: XML, RSS and Atom parsing, the library, the player's
+contract with a mixer.  No network, no audio, no library on disk."
+  :depends-on ("spool")
+  ;; inspect/spool-gate.lisp is a script of checks that run as it loads; it signals an
+  ;; error if any failed, because test-op ignores what PERFORM returns.
+  :perform (test-op (o c) (load (asdf:system-relative-pathname c "inspect/spool-gate.lisp"))))
 
 (asdf:defsystem :spool/glass
   :description "spool's audio into a glass session mixer: the box plays the show, and

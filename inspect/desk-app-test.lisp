@@ -1,6 +1,6 @@
 ;;;; inspect/desk-app-test.lisp — drive the glass-window client (spool/desk) headless.
 ;;;;
-;;;;   sbcl --non-interactive --load inspect/desk-app-test.lisp [out-dir]
+;;;;   $LISP --non-interactive --load inspect/desk-app-test.lisp [out-dir]
 ;;;;
 ;;;; No network, no audio, no window manager: the MAKE-FN is called on a bare glass framebuffer,
 ;;;; exactly as WM-OPEN calls it, and pressed at real window coordinates through its ON-POINTER —

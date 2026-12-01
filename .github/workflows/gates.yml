@@ -11,6 +11,11 @@ on: [push, pull_request]
 jobs:
   gates:
     runs-on: ubuntu-latest
+    # A hang is a failure, not a 6-hour run.
+    timeout-minutes: 15
+    # The Lisp every step and every bin/ command runs on.
+    env:
+      LISP: sbcl
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,15 +46,14 @@ jobs:
           for attempt in 1 2 3; do
             rm -rf ~/quicklisp
             curl -sSLo /tmp/quicklisp.lisp https://beta.quicklisp.org/quicklisp.lisp || { sleep 5; continue; }
-            sbcl --non-interactive --load /tmp/quicklisp.lisp \
+            $LISP --non-interactive --load /tmp/quicklisp.lisp \
                  --eval '(quicklisp-quickstart:install :path "~/quicklisp/")' \
                  --eval '(ql-util:without-prompting (ql:add-to-init-file))' && break
             echo "quicklisp install attempt $attempt failed; retrying"
             sleep 10
           done
-          sbcl --non-interactive --eval '(ql:quickload (list :bordeaux-threads :chipz :cl-base64 :com.inuoe.jzon :ironclad :salza2 :usocket))'
-      - name: Gate
+          $LISP --non-interactive --eval '(ql:quickload (list :bordeaux-threads :chipz :cl-base64 :com.inuoe.jzon :ironclad :salza2 :usocket))'
+      # bin/test finds the siblings itself: it points ASDF at the repo's parent.
+      - name: Tests
         working-directory: spool
-        env:
-          CL_SOURCE_REGISTRY: '(:source-registry (:tree "${{ github.workspace }}/") (:exclude "vendor") (:exclude "deps") :inherit-configuration)'
-        run: sbcl --dynamic-space-size 3072 --non-interactive --eval '(require :asdf)' --load inspect/spool-gate.lisp
+        run: bin/test
