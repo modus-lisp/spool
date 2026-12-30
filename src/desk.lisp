@@ -54,19 +54,17 @@
 (defparameter *narrow* 600 "Below this width the window shows one list at a time.")
 (defparameter *log-size* 8 "How many notes are kept for the user to look back at.")
 
-(defparameter +bg+        #xffffff)
-(defparameter +ink+       #x1a1a1a)
-(defparameter +dim+       #x666666)
-(defparameter +rule+      #xbfbfba)
-(defparameter +row-bg+    #xf5f5f0)
-(defparameter +row-alt+   #xe8e8e3)
-(defparameter +row-sel+   #xc7d6f2)
-(defparameter +btn-bg+    #xd9d9d4)
-(defparameter +btn-edge+  #x8c8c88)
-(defparameter +btn-hot+   #xb3ccb3)
-(defparameter +btn-warn+  #xf0b8a8)
-(defparameter +bar-track+ #xbfbfba)
-(defparameter +bar-fill+  #x3373bf)
+;;; the desk's colours, by what they are for, asked as they are drawn (glass's look.lisp)
+(define-symbol-macro +bg+        (glass:look :paper))
+(define-symbol-macro +ink+       (glass:look :ink))
+(define-symbol-macro +dim+       (glass:look :dim))
+(define-symbol-macro +rule+      (glass:look :grid))
+(define-symbol-macro +row-bg+    (glass:look :well))
+(define-symbol-macro +row-alt+   (glass:look :row))
+(define-symbol-macro +row-sel+   (glass:look :sel))
+(define-symbol-macro +bar-track+ (glass:look :edge))
+(define-symbol-macro +bar-fill+  (glass:look :soft))     ; how far it is, and the shapes of states
+(define-symbol-macro +warm+      (glass:look :warm))     ; where the typing goes
 
 (defun %font (bold) (glass:default-font bold))
 
@@ -180,11 +178,12 @@
                             (<= (target-y s) y (+ (target-y s) (target-h s) -1))))
            (win-targets win)))
 
-(defun %button (win x y w h label action &key (color +btn-bg+))
-  "A labelled rectangle and its target.  The label is set as large as fits, down to 11 px."
+(defun %button (win x y w h label action &key on default)
+  "A labelled plate and its target: sunk when ON, lined when it is the DEFAULT.  The label is set as large as fits,
+   down to 11 px."
   (let ((fb (win-fb win)))
-    (glass:fb-rect fb x y w h color)
-    (glass:fb-frame fb x y w h +btn-edge+)
+    (glass:fb-plate fb x y w h :down on)
+    (when default (glass:fb-frame fb (+ x 2) (+ y 2) (- w 4) (- h 4) +dim+))
     (let* ((room (- w 10))
            (size (or (find-if (lambda (s) (<= (%width label s t) room)) '(15 14 13 12 11)) 11))
            (text (%fit label room :size size :bold t))
@@ -193,7 +192,7 @@
     (%target win x y w h (lambda (px py) (declare (ignore px py)) (funcall action)) label)))
 
 (defun %button-row (win x y width specs &key (gap 8) (max 110))
-  "SPECS ((label action &key color) ...) left to right in WIDTH, each as wide as fits up to MAX."
+  "SPECS ((label action &key on default) ...) left to right in WIDTH, each as wide as fits up to MAX."
   (let* ((n (length specs))
          (w (min max (floor (- width (* gap (1- n))) (max 1 n)))))
     (loop for (label action . keys) in specs
@@ -438,7 +437,7 @@
     (%button-row win 10 72 (- w 20)
                  `(("<< 30" ,(lambda () (%transport win :back)))
                    (,(if (eq state :playing) "Pause" "Play") ,(lambda () (%transport win :toggle))
-                    :color ,(if (eq state :playing) +btn-hot+ +btn-bg+))
+                    :on ,(eq state :playing))
                    ("30 >>" ,(lambda () (%transport win :fwd)))
                    ("Next" ,(lambda () (%transport win :next)))
                    ("Refresh all" ,(lambda () (%refresh-all win))))
@@ -560,7 +559,7 @@
                              ("Older" ,(lambda () (setf (win-page win) (1+ page) (win-dirty win) t)))
                              ("Refresh" ,(lambda () (%refresh-feed win)))
                              (,(if sure "Sure?" "Remove") ,(lambda () (%remove-feed win))
-                              :color ,(if sure +btn-warn+ +btn-bg+)))
+                              :default ,sure))
                            :max 130))
             (let ((note (first (win-log win))))
               (when note
@@ -581,13 +580,12 @@
                         (loop while (and (> k 0) (<= (%width (subseq text (1- k)) 16 nil) (- room 20)))
                               do (decf k)
                               finally (return (concatenate 'string "..." (subseq text (min (length text) (1+ k))))))))))
-      (glass:fb-rect fb ex ey ew eh #xffffff)
-      (glass:fb-frame fb ex ey ew eh +bar-fill+ 2)
+      (glass:fb-pane fb ex ey ew eh)
       (let ((end (%text fb (+ ex 10) (+ ey 11) shown :size 16)))
-        (glass:fb-rect fb (+ (or end (+ ex 10)) 1) (+ ey 9) 2 22 +bar-fill+))
+        (glass:fb-rect fb (+ (or end (+ ex 10)) 1) (+ ey 9) 2 22 +warm+))
       (%button-row win ex (+ ey eh 12) ew
                    `(("Paste" ,(lambda () (%paste win)))
-                     ("Add" ,(lambda () (%submit-add win)) :color ,+btn-hot+)
+                     ("Add" ,(lambda () (%submit-add win)) :default t)
                      ("Cancel" ,(lambda () (%end-add win) (%say win "Nothing added."))))
                    :max 120)
       (%draw-log win (+ x 12) (+ ey eh 12 *button-height* 18) (- w 24) (+ y h)))))
