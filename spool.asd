@@ -8,7 +8,7 @@ feed-shaped XML reader; audio is decoded incrementally by reed.  No FFI."
   :version "0.0.1"
   :author "ynniv"
   :license "MIT"
-  :depends-on ("reed" "weft/fetch")
+  :depends-on ("reed" "weft/http")
   :serial t
   :components ((:module "src" :serial t
                 :components ((:file "packages")
